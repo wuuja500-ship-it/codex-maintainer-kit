@@ -59,6 +59,23 @@ Example config:
 }
 ```
 
+## Release note formats
+
+The `release` command reads one commit subject per line and writes to stdout.
+All three formats are local; none creates or publishes a release.
+
+```bash
+node ./bin/codex-maintainer-kit.js release --file examples/commits.txt --format markdown
+node ./bin/codex-maintainer-kit.js release --file examples/commits.txt --format json
+node ./bin/codex-maintainer-kit.js release --file examples/commits.txt --format github
+```
+
+- `markdown` (default): the existing report with a summary and nonempty groups.
+- `json`: the report object with `title`, `summary` and `sections`, including empty groups.
+- `github`: a draft object with `name`, the Markdown report in `body` and `draft: true`.
+  Choose a tag and add `tag_name` separately if you use the
+  [GitHub Releases API](https://docs.github.com/en/rest/releases/releases#create-a-release).
+
 ## Example Output
 
 ```md

@@ -17,7 +17,7 @@ Usage:
   cmk triage --file issue.json
   cmk triage --file issue.json --config maintainer-kit.config.json
   cmk review --file pr.json
-  cmk release --file commits.txt
+  cmk release --file commits.txt [--format markdown|json|github]
   cmk github --repo owner/name --resource issues [--state open] [--limit 10]
   cmk github --repo owner/name --resource pulls [--state open] [--limit 10]
 
@@ -31,6 +31,7 @@ Commands:
 function parseArgs(argv) {
   const [command, ...rest] = argv;
   const fileIndex = rest.indexOf("--file");
+  const formatIndex = rest.indexOf("--format");
   const configIndex = rest.indexOf("--config");
   const file = fileIndex >= 0 ? rest[fileIndex + 1] : undefined;
   const config = configIndex >= 0 ? rest[configIndex + 1] : undefined;
@@ -43,6 +44,7 @@ function parseArgs(argv) {
     command,
     config,
     file,
+    format: formatIndex >= 0 ? rest[formatIndex + 1] : "markdown",
     repo: repoIndex >= 0 ? rest[repoIndex + 1] : undefined,
     resource: resourceIndex >= 0 ? rest[resourceIndex + 1] : undefined,
     state: stateIndex >= 0 ? rest[stateIndex + 1] : "open",
@@ -59,7 +61,7 @@ async function readInput(file) {
 }
 
 async function main() {
-  const { command, config, file, repo, resource, state, limit, tokenEnv } = parseArgs(process.argv.slice(2));
+  const { command, config, file, format, repo, resource, state, limit, tokenEnv } = parseArgs(process.argv.slice(2));
 
   if (!command || command === "--help" || command === "-h") {
     console.log(USAGE.trim());
@@ -76,8 +78,18 @@ async function main() {
     const input = await readInput(file);
     report = buildReviewChecklist(JSON.parse(input));
   } else if (command === "release") {
+    if (!["markdown", "json", "github"].includes(format)) {
+      throw new Error("--format must be markdown, json, or github.");
+    }
     const input = await readInput(file);
     report = buildReleaseNotes(input, basename(file));
+    if (format !== "markdown") {
+      const output = format === "github"
+        ? { name: report.title, body: formatMarkdownReport(report), draft: true }
+        : report;
+      console.log(JSON.stringify(output, null, 2));
+      return;
+    }
   } else if (command === "github") {
     if (!repo || !resource) {
       throw new Error("GitHub command requires --repo owner/name and --resource issues|pulls.");
